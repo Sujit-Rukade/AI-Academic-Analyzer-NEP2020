@@ -3,7 +3,7 @@ import axios from "axios";
 import Plot from "react-plotly.js";
 import AiAdvisor from "./AiAdvisor";
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = import.meta.env.VITE_API_URL;
 const NEP_MAPPING_OPTIONS = [
   { id: "none", label: "None" },
   { id: "nep2020", label: "NEP 2020 Vertical Mapping" },
