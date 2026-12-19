@@ -1,31 +1,44 @@
+# Python
 venv/
-__pycache__/results.db
-node_modules/
+.venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 
-# Ignore the .env file if it contains sensitive information
+# Node / frontend
+node_modules/
+dist/
+build/
+
+# Environment and secrets
 .env
-
+.env.*
+!.env.example
 .vscode/
 
-chroma_db/
+# Private local academic input data
+# Real student-result PDFs or exports must never be committed.
+local_data/
+*.pdf
+# Synthetic parser fixtures may be committed only when they are explicitly under this path.
+!tests/fixtures/synthetic/*.pdf
 
-
-
-# Generated outputs
+# Generated conversion/analytics artifacts
+*.xlsx
+*.xls
+!tests/fixtures/synthetic/*.xlsx
 results.db
-output_wide.xlsx
+*.sqlite
+*.sqlite3
 student_backlogs.json
 subject_backlogs.json
 chroma_db/
 
-# Python
-venv/
-__pycache__/
-*.pyc
-
-# Environment
-.env
-
-# SQLite
-*.sqlite3
+# OS/editor noise
+.DS_Store
+Thumbs.db

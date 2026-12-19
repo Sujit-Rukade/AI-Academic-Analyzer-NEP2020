@@ -1,0 +1,39 @@
+{
+  "source_filename": "synthetic-result.pdf",
+  "parser_version": "0.1.0",
+  "students": [
+    {
+      "seat_no": "SYN001",
+      "name": "Synthetic Student",
+      "mother_name": "Synthetic Parent",
+      "prn": "SYNTHETIC-PRN-001",
+      "sgpa": "8.50",
+      "courses": [
+        {
+          "course_code": "CS101",
+          "course_name": "Synthetic Programming",
+          "course_type": "TH",
+          "fields": {
+            "TH-CIA": "18",
+            "TH-ESE": "52",
+            "TH-PROR": "---",
+            "TH-TOT": "70",
+            "TH-CR": "3",
+            "TH-GRD": "A"
+          },
+          "grade": "A",
+          "total": "70",
+          "credits": "3",
+          "source_page": 1,
+          "extraction_confidence": 0.95
+        }
+      ]
+    }
+  ],
+  "report": {
+    "total_pages": 1,
+    "students_detected": 1,
+    "courses_detected": 1,
+    "warnings": []
+  }
+}

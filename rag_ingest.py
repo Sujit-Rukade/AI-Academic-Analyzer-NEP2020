@@ -1,15 +1,10 @@
 import json
-import os
 
 import chromadb
 import pandas as pd
-from dotenv import load_dotenv
 from langchain_huggingface import HuggingFaceEmbeddings
 
-load_dotenv()
-
-CHROMA_PATH = "./chroma_db"
-COLLECTION_NAME = "academic_insights"
+from backend.app.core.config import get_settings
 
 _chroma_client = None
 _chroma_collection = None
@@ -19,15 +14,18 @@ _embeddings = None
 def get_chroma_collection():
     global _chroma_client, _chroma_collection
     if _chroma_collection is None:
-        _chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
-        _chroma_collection = _chroma_client.get_or_create_collection(name=COLLECTION_NAME)
+        settings = get_settings()
+        _chroma_client = chromadb.PersistentClient(path=settings.chroma_path)
+        _chroma_collection = _chroma_client.get_or_create_collection(
+            name=settings.chroma_collection_name
+        )
     return _chroma_collection
 
 
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
-        _embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+        _embeddings = HuggingFaceEmbeddings(model_name=get_settings().embedding_model_name)
     return _embeddings
 
 

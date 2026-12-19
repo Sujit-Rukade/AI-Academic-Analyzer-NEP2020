@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import os
 import tempfile
@@ -10,9 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from backend.app.core.config import get_settings
+from backend.app.core.logging import configure_logging
 from db import get_conversion, get_excel_blob, init_db, list_conversions, save_conversion
-from rag_agent import ask_rag_agent, is_rag_configured
-from rag_ingest import ingest_data_to_vector_db, is_file_indexed
 from result_parser import pdf_to_excel_wide
 
 
@@ -20,15 +21,45 @@ class RagAskRequest(BaseModel):
     fileId: str
     question: str = Field(..., min_length=1, max_length=2000)
 
+settings = get_settings()
+configure_logging(settings.log_level)
+
 app = FastAPI(title="NEP Result Analysis API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+AI_DEPENDENCY_ERROR = (
+    "AI advisor dependencies are not installed. Install the project with the 'ai' extra."
+)
+
+
+def _rag_dependencies_available() -> bool:
+    packages = (
+        "chromadb",
+        "langchain_google_genai",
+        "langchain_huggingface",
+        "sentence_transformers",
+    )
+    return all(importlib.util.find_spec(package) is not None for package in packages)
+
+
+def _is_rag_configured() -> bool:
+    return _rag_dependencies_available() and bool(settings.google_api_key_value)
+
+
+def _is_file_indexed_if_available(file_id: str) -> bool:
+    if not _rag_dependencies_available():
+        return False
+    from rag_ingest import is_file_indexed
+
+    return is_file_indexed(file_id)
+
 
 def _build_backlog_distribution(student_data):
     backlog_counts = {"No Backlogs": 0, "With Backlogs": 0}
@@ -77,7 +108,12 @@ def _index_conversion_for_rag(
         metrics = conversion.get("metrics")
         top3 = conversion.get("top3")
 
+    if not _rag_dependencies_available():
+        return {"indexed": False, "alreadyIndexed": False, "error": AI_DEPENDENCY_ERROR}
+
     try:
+        from rag_ingest import ingest_data_to_vector_db
+
         ingest_data_to_vector_db(
             file_id,
             df,
@@ -96,7 +132,7 @@ init_db()
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "ragConfigured": is_rag_configured()}
+    return {"status": "ok", "ragConfigured": _is_rag_configured()}
 
 
 @app.post("/api/convert")
@@ -239,8 +275,8 @@ def get_conversion_by_id(file_id: str):
     if not conversion:
         raise HTTPException(status_code=404, detail="Conversion not found.")
     conversion["ragStatus"] = {
-        "indexed": is_file_indexed(file_id),
-        "configured": is_rag_configured(),
+        "indexed": _is_file_indexed_if_available(file_id),
+        "configured": _is_rag_configured(),
     }
     return conversion
 
@@ -252,8 +288,8 @@ def rag_status(file_id: str):
         raise HTTPException(status_code=404, detail="Conversion not found.")
     return {
         "fileId": file_id,
-        "indexed": is_file_indexed(file_id),
-        "configured": is_rag_configured(),
+        "indexed": _is_file_indexed_if_available(file_id),
+        "configured": _is_rag_configured(),
     }
 
 
@@ -264,17 +300,21 @@ def rag_ingest(file_id: str):
 
 @app.post("/api/rag/ask")
 def rag_ask(body: RagAskRequest):
-    if not is_rag_configured():
+    if not _rag_dependencies_available():
+        raise HTTPException(status_code=503, detail=AI_DEPENDENCY_ERROR)
+    if not settings.google_api_key_value:
         raise HTTPException(
             status_code=503,
             detail="AI advisor is not configured. Add GOOGLE_API_KEY to your .env file.",
         )
 
+    from rag_agent import ask_rag_agent
+
     conversion = get_conversion(body.fileId)
     if not conversion:
         raise HTTPException(status_code=404, detail="Conversion not found.")
 
-    if not is_file_indexed(body.fileId):
+    if not _is_file_indexed_if_available(body.fileId):
         index_result = _index_conversion_for_rag(body.fileId)
         if not index_result["indexed"]:
             raise HTTPException(

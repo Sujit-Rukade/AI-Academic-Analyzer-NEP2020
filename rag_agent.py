@@ -1,10 +1,9 @@
 import ast
-import os
 import re
 
-from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from backend.app.core.config import get_settings
 from rag_ingest import (
     build_metrics_summary_text,
     build_student_summary_text,
@@ -12,8 +11,6 @@ from rag_ingest import (
     get_chroma_collection,
     get_embeddings,
 )
-
-load_dotenv()
 
 _COURSE_QUESTION = re.compile(
     r"\b(course|courses|subject|subjects|paper|papers)\b", re.IGNORECASE
@@ -27,7 +24,7 @@ _RANK_QUESTION = re.compile(
 
 
 def is_rag_configured() -> bool:
-    return bool(os.getenv("GOOGLE_API_KEY"))
+    return bool(get_settings().google_api_key_value)
 
 
 def _extract_response_text(raw_content):
@@ -147,9 +144,10 @@ def ask_rag_agent(question: str, file_id: str, conversion=None) -> str:
     authoritative_context = _build_authoritative_context(conversion)
     retrieved_context = _retrieve_context(question, file_id)
 
+    settings = get_settings()
     llm = ChatGoogleGenerativeAI(
-        model="models/gemini-3.1-flash-lite-preview",
-        google_api_key=os.getenv("GOOGLE_API_KEY"),
+        model=settings.gemini_model,
+        google_api_key=settings.google_api_key_value,
         max_retries=1,
     )
 

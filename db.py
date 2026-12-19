@@ -3,11 +3,20 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-DB_PATH = Path(__file__).resolve().parent / "results.db"
+from backend.app.core.config import get_settings
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+
+def get_database_path() -> Path:
+    configured_path = Path(get_settings().database_path).expanduser()
+    if configured_path.is_absolute():
+        return configured_path
+    return PROJECT_ROOT / configured_path
 
 
 def get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(get_database_path())
     conn.row_factory = sqlite3.Row
     return conn
 

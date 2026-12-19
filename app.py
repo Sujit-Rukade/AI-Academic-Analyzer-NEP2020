@@ -1,19 +1,18 @@
 
 # from prompt_toolkit import prompt
 
-import streamlit as st
-import pandas as pd
-import tempfile
-import os
 import json
+import os
+import tempfile
 from io import BytesIO
-import plotly.express as px
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 
-from result_parser import pdf_to_excel_wide
-from rag_ingest import ingest_data_to_vector_db
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
 from rag_agent import ask_rag_agent
+from rag_ingest import ingest_data_to_vector_db
+from result_parser import pdf_to_excel_wide
 
 # Page configuration
 st.set_page_config(
@@ -370,13 +369,13 @@ def main():
                         for temp_file in [tmp_pdf_path, tmp_excel_path, student_json_path, subject_json_path]:
                             try:
                                 os.unlink(temp_file)
-                            except:
+                            except OSError:
                                 pass
                         
                         st.markdown('<div class="success-box">✅ Conversion completed successfully!</div>', unsafe_allow_html=True)
                         st.rerun()
                         
-                    except Exception as e:
+                    except Exception:
                         # st.markdown(f'<div class="error-box">❌ Error during conversion: {str(e)}</div>', unsafe_allow_html=True)
                         # st.error("Please ensure the PDF file follows the expected format and try again.")
                         import traceback
@@ -389,7 +388,6 @@ def main():
 
         # Calculate metrics
         total_students = len(df)
-        total_columns = len(df.columns)
         
         # Count unique course codes (prefix before first underscore)
         non_data_cols = {"SEAT NO", "Name", "Mother Name", "PRN", "SGPA"}

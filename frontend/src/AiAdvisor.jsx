@@ -1,117 +1,117 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import axios from "axios";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { useCallback, useEffect, useRef, useState } from 'react'
+import axios from 'axios'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 const SUGGESTED_PROMPTS = [
-  "Which subject has the most backlogs?",
-  "Give the subject-wise insights?",
-  "List students with more than 2 backlogs",
-  "Summarize overall class performance",
-  "Which courses have zero backlogs?",
-];
+  'Which subject has the most backlogs?',
+  'Give the subject-wise insights?',
+  'List students with more than 2 backlogs',
+  'Summarize overall class performance',
+  'Which courses have zero backlogs?',
+]
 
 export default function AiAdvisor({ fileId, fileName, apiBase }) {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [indexState, setIndexState] = useState("checking");
-  const [indexError, setIndexError] = useState("");
-  const [ragConfigured, setRagConfigured] = useState(true);
-  const chatEndRef = useRef(null);
-  const inputRef = useRef(null);
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [indexState, setIndexState] = useState('checking')
+  const [indexError, setIndexError] = useState('')
+  const [ragConfigured, setRagConfigured] = useState(true)
+  const chatEndRef = useRef(null)
+  const inputRef = useRef(null)
 
   const scrollToBottom = () => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, loading]);
+    scrollToBottom()
+  }, [messages, loading])
 
   const ensureIndexed = useCallback(async () => {
-    if (!fileId) return;
+    if (!fileId) return
 
-    setIndexState("checking");
-    setIndexError("");
+    setIndexState('checking')
+    setIndexError('')
 
     try {
-      const statusRes = await axios.get(`${apiBase}/api/rag/status/${fileId}`);
-      setRagConfigured(statusRes.data?.configured !== false);
+      const statusRes = await axios.get(`${apiBase}/api/rag/status/${fileId}`)
+      setRagConfigured(statusRes.data?.configured !== false)
 
       if (statusRes.data?.indexed) {
-        setIndexState("ready");
-        return;
+        setIndexState('ready')
+        return
       }
 
-      setIndexState("indexing");
-      const ingestRes = await axios.post(`${apiBase}/api/rag/ingest/${fileId}`);
+      setIndexState('indexing')
+      const ingestRes = await axios.post(`${apiBase}/api/rag/ingest/${fileId}`)
       if (ingestRes.data?.indexed) {
-        setIndexState("ready");
+        setIndexState('ready')
       } else {
-        setIndexState("error");
-        setIndexError(ingestRes.data?.error || "Failed to prepare data for AI queries.");
+        setIndexState('error')
+        setIndexError(ingestRes.data?.error || 'Failed to prepare data for AI queries.')
       }
     } catch (err) {
-      setIndexState("error");
+      setIndexState('error')
       setIndexError(
-        err?.response?.data?.detail || "Unable to prepare result data for the AI advisor."
-      );
+        err?.response?.data?.detail || 'Unable to prepare result data for the AI advisor.'
+      )
     }
-  }, [apiBase, fileId]);
+  }, [apiBase, fileId])
 
   useEffect(() => {
-    setMessages([]);
-    setInput("");
-    setLoading(false);
-    ensureIndexed();
-  }, [fileId, ensureIndexed]);
+    setMessages([])
+    setInput('')
+    setLoading(false)
+    ensureIndexed()
+  }, [fileId, ensureIndexed])
 
   const sendQuestion = async (question) => {
-    const trimmed = question.trim();
-    if (!trimmed || loading || indexState !== "ready") return;
+    const trimmed = question.trim()
+    if (!trimmed || loading || indexState !== 'ready') return
 
-    setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
-    setInput("");
-    setLoading(true);
+    setMessages((prev) => [...prev, { role: 'user', content: trimmed }])
+    setInput('')
+    setLoading(true)
 
     try {
       const response = await axios.post(`${apiBase}/api/rag/ask`, {
         fileId,
         question: trimmed,
-      });
+      })
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: response.data?.answer || "No response received." },
-      ]);
+        { role: 'assistant', content: response.data?.answer || 'No response received.' },
+      ])
     } catch (err) {
       const detail =
         err?.response?.data?.detail ||
-        "An unexpected error occurred. Please try a slightly different question.";
-      setMessages((prev) => [...prev, { role: "assistant", content: detail, isError: true }]);
+        'An unexpected error occurred. Please try a slightly different question.'
+      setMessages((prev) => [...prev, { role: 'assistant', content: detail, isError: true }])
     } finally {
-      setLoading(false);
-      inputRef.current?.focus();
+      setLoading(false)
+      inputRef.current?.focus()
     }
-  };
+  }
 
   const onSubmit = (e) => {
-    e.preventDefault();
-    sendQuestion(input);
-  };
+    e.preventDefault()
+    sendQuestion(input)
+  }
 
   const onPromptClick = (prompt) => {
-    if (loading || indexState !== "ready") return;
-    sendQuestion(prompt);
-  };
+    if (loading || indexState !== 'ready') return
+    sendQuestion(prompt)
+  }
 
   const onClearChat = () => {
-    setMessages([]);
-    setInput("");
-  };
+    setMessages([])
+    setInput('')
+  }
 
-  const isReady = indexState === "ready" && ragConfigured;
-  const showConfigWarning = !ragConfigured;
+  const isReady = indexState === 'ready' && ragConfigured
+  const showConfigWarning = !ragConfigured
 
   return (
     <div className="ai-advisor">
@@ -119,17 +119,17 @@ export default function AiAdvisor({ fileId, fileName, apiBase }) {
         <div>
           <h3 className="ai-advisor-title">AI Academic Advisor</h3>
           <p className="ai-advisor-subtitle">
-            Ask natural-language questions about{" "}
-            <span className="ai-file-name">{fileName || "this result file"}</span>. Answers are
+            Ask natural-language questions about{' '}
+            <span className="ai-file-name">{fileName || 'this result file'}</span>. Answers are
             grounded in your uploaded result data.
           </p>
         </div>
         <div className="ai-advisor-actions">
           <span className={`ai-status-badge ai-status-${indexState}`}>
-            {indexState === "checking" && "Checking index..."}
-            {indexState === "indexing" && "Indexing results..."}
-            {indexState === "ready" && "Ready for questions"}
-            {indexState === "error" && "Index unavailable"}
+            {indexState === 'checking' && 'Checking index...'}
+            {indexState === 'indexing' && 'Indexing results...'}
+            {indexState === 'ready' && 'Ready for questions'}
+            {indexState === 'error' && 'Index unavailable'}
           </span>
           {messages.length > 0 && (
             <button type="button" className="ai-clear-btn" onClick={onClearChat}>
@@ -141,12 +141,12 @@ export default function AiAdvisor({ fileId, fileName, apiBase }) {
 
       {showConfigWarning && (
         <div className="error-box">
-          AI advisor is not configured on the server. Add <code>GOOGLE_API_KEY</code> to your{" "}
+          AI advisor is not configured on the server. Add <code>GOOGLE_API_KEY</code> to your{' '}
           <code>.env</code> file and restart the backend.
         </div>
       )}
 
-      {indexState === "error" && indexError && (
+      {indexState === 'error' && indexError && (
         <div className="error-box">
           {indexError}
           <button type="button" className="ai-retry-btn" onClick={ensureIndexed}>
@@ -189,18 +189,14 @@ export default function AiAdvisor({ fileId, fileName, apiBase }) {
             <div
               key={`msg-${idx}`}
               className={`ai-message ai-message-${message.role} ${
-                message.isError ? "ai-message-error" : ""
+                message.isError ? 'ai-message-error' : ''
               }`}
             >
-              <div className="ai-message-avatar">
-                {message.role === "user" ? "You" : "AI"}
-              </div>
+              <div className="ai-message-avatar">{message.role === 'user' ? 'You' : 'AI'}</div>
               <div className="ai-message-body">
-                {message.role === "assistant" && !message.isError ? (
+                {message.role === 'assistant' && !message.isError ? (
                   <div className="chat-markdown">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {message.content}
-                    </ReactMarkdown>
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
                   </div>
                 ) : (
                   <p>{message.content}</p>
@@ -234,7 +230,7 @@ export default function AiAdvisor({ fileId, fileName, apiBase }) {
             placeholder={
               isReady
                 ? "Ask about the results... (e.g., 'Which subject has the most backlogs?')"
-                : "Waiting for result data to be indexed..."
+                : 'Waiting for result data to be indexed...'
             }
             disabled={!isReady || loading}
           />
@@ -244,5 +240,5 @@ export default function AiAdvisor({ fileId, fileName, apiBase }) {
         </form>
       </div>
     </div>
-  );
+  )
 }

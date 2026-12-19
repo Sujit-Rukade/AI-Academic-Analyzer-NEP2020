@@ -1,7 +1,8 @@
-import re
-import pdfplumber
-import pandas as pd
 import json
+import re
+
+import pandas as pd
+import pdfplumber
 
 SUB_FIELDS = [
     "COURSE NAME", "ESE", "ATTD", "CIE", "INSEM",
@@ -86,25 +87,38 @@ def get_subject_type(name, total, seen):
 
 def should_skip_line(line):
     upper = line.upper()
-    if "SGPA" in upper: return False
-    if upper.startswith("COLLEGE") or "PUN CODE" in upper: return True
-    if upper.startswith("PROGRAM") or "PROGRAM :" in upper: return True
-    if "COURSE NAME" in upper and "ESE" in upper: return True
-    if upper.startswith("SEM:") or upper.startswith("SEM :"): return True
-    if upper.startswith("LEGENDS"): return True
-    if "PAGE NO" in upper: return True
-    if "TOTAL EARNED" in upper or ("CREDIT" in upper and "EARNED" in upper): return True
-    if upper.startswith("SEAT NO") and "COURSE NAME" in upper: return True
-    
+    if "SGPA" in upper:
+        return False
+    if upper.startswith("COLLEGE") or "PUN CODE" in upper:
+        return True
+    if upper.startswith("PROGRAM") or "PROGRAM :" in upper:
+        return True
+    if "COURSE NAME" in upper and "ESE" in upper:
+        return True
+    if upper.startswith("SEM:") or upper.startswith("SEM :"):
+        return True
+    if upper.startswith("LEGENDS"):
+        return True
+    if "PAGE NO" in upper:
+        return True
+    if "TOTAL EARNED" in upper or ("CREDIT" in upper and "EARNED" in upper):
+        return True
+    if upper.startswith("SEAT NO") and "COURSE NAME" in upper:
+        return True
+
     # Universal artifacts
-    if "ABOUT:BLANK" in upper: return True
-    if "--- PAGE" in upper: return True
-    if re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}", line): return True 
+    if "ABOUT:BLANK" in upper:
+        return True
+    if "--- PAGE" in upper:
+        return True
+    if re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}", line):
+        return True
     return False
 
 def group_into_lines(words, tolerance=4.0):
     """Physically groups floating words into horizontal lines."""
-    if not words: return []
+    if not words:
+        return []
     words.sort(key=lambda w: (w['top'], w['x0']))
     lines = []
     current_line = []
@@ -146,7 +160,8 @@ def pdf_to_excel_wide(pdf_path, excel_path,
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
             words = page.extract_words(keep_blank_chars=False)
-            if not words: continue
+            if not words:
+                continue
             
             # 1. Group into lines to safely filter out headers/footers
             page_lines = group_into_lines(words)
@@ -157,7 +172,8 @@ def pdf_to_excel_wide(pdf_path, excel_path,
                 if not should_skip_line(full_line_text):
                     valid_words.extend(line)
                     
-            if not valid_words: continue
+            if not valid_words:
+                continue
             
             # 2. Re-group valid words
             page_lines = group_into_lines(valid_words)
@@ -239,7 +255,8 @@ def pdf_to_excel_wide(pdf_path, excel_path,
                 
                 course_id_words.sort(key=lambda w: w['top'])
                 
-                if not course_id_words: continue
+                if not course_id_words:
+                    continue
                 
                 # Assign precise vertical boundaries for each course to prevent wrapped text crossing over
                 for i, cid_w in enumerate(course_id_words):
@@ -267,7 +284,8 @@ def pdf_to_excel_wide(pdf_path, excel_path,
                         in_marks = False
                         for w in line:
                             clean_tok = w['text'].replace("$", "").replace("#", "").replace("*", "").strip()
-                            if not clean_tok: continue 
+                            if not clean_tok:
+                                continue
                             
                             # Skip the course ID itself
                             if w['x0'] < 80 and _COURSE_ID.match(clean_tok):
